@@ -1234,6 +1234,7 @@ def _write_session_start_cache(store, *, cache_path: Path | None = None) -> None
         )
         rendered = format_payload_as_markdown(payload)
         if not rendered:
+            cache_path.unlink(missing_ok=True)
             return
         if len(rendered) > SESSION_START_CACHE_MAX_CHARS:
             rendered = rendered[:SESSION_START_CACHE_MAX_CHARS]

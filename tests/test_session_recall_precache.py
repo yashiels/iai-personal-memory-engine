@@ -253,6 +253,31 @@ def test_cache_file_mode_is_owner_only(tmp_path, monkeypatch):
         f"{oct(stat.S_IMODE(cache_path.stat().st_mode))}"
     )
 
+def test_empty_precache_removes_stale_cache(tmp_path, monkeypatch):
+    from iai_mcp import core, retrieve
+    from iai_mcp import daemon as daemon_mod
+    from iai_mcp.session import (
+        _compose_session_start_payload,
+        format_payload_as_markdown,
+    )
+
+    store = _fresh_store(tmp_path, monkeypatch)
+    monkeypatch.setitem(core._profile_state, "wake_depth", "minimal")
+    cache_path = tmp_path / "session-start-payload.cached.md"
+    cache_path.write_text("Stale session-start payload", encoding="utf-8")
+
+    _graph, assignment, rc = retrieve.build_runtime_graph(store)
+    payload = _compose_session_start_payload(
+        store, assignment, rc,
+        session_id="precache",
+        profile_state=dict(core._profile_state),
+    )
+    assert format_payload_as_markdown(payload) == ""
+
+    daemon_mod._write_session_start_cache(store, cache_path=cache_path)
+
+    assert not cache_path.exists()
+
 def test_precache_does_not_compress_payload(tmp_path, monkeypatch):
     from iai_mcp import daemon as daemon_mod
 
